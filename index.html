@@ -1,0 +1,1255 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>移动互联网运营工作台</title>
+  <style>
+    :root {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --soft: #f8fafc;
+      --text: #111827;
+      --muted: #64748b;
+      --line: #e2e8f0;
+      --brand: #2563eb;
+      --brand-soft: #eaf2ff;
+      --danger: #ef4444;
+      --star: #f59e0b;
+      --shadow: 0 16px 34px rgba(15, 23, 42, 0.08);
+      --radius: 8px;
+    }
+
+    * { box-sizing: border-box; }
+    body {
+      margin: 0;
+      height: 100vh;
+      overflow: hidden;
+      font-family: "PingFang SC", "Microsoft YaHei", Arial, sans-serif;
+      color: var(--text);
+      background: linear-gradient(180deg, #f8fbff 0%, var(--bg) 100%);
+    }
+    a { color: inherit; text-decoration: none; }
+    button, input { font: inherit; }
+
+    .app {
+      display: grid;
+      grid-template-columns: 280px minmax(0, 1fr);
+      height: 100vh;
+    }
+    .sidebar {
+      min-width: 0;
+      height: 100vh;
+      overflow-y: auto;
+      border-right: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.92);
+      backdrop-filter: blur(16px);
+      transition: width 0.2s ease, transform 0.2s ease;
+    }
+    .sidebar.collapsed { width: 76px; }
+    .sidebar-inner {
+      width: 280px;
+      padding: 18px 16px;
+    }
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 42px;
+      height: 42px;
+      border-radius: 14px;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #22c55e);
+      box-shadow: 0 12px 24px rgba(37, 99, 235, 0.22);
+      flex: 0 0 auto;
+      font-weight: 900;
+    }
+    .brand-title h1 {
+      margin: 0;
+      font-size: 20px;
+      line-height: 1.2;
+    }
+    .brand-title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .sidebar.collapsed .brand-title,
+    .sidebar.collapsed .sidebar-search,
+    .sidebar.collapsed .nav-count,
+    .sidebar.collapsed .nav-text,
+    .sidebar.collapsed .sidebar-footer { display: none; }
+
+    .toolbar {
+      display: flex;
+      gap: 8px;
+      margin-bottom: 14px;
+    }
+    .icon-button {
+      display: inline-grid;
+      place-items: center;
+      width: 40px;
+      height: 40px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease;
+    }
+    .icon-button:hover {
+      color: var(--brand);
+      background: var(--brand-soft);
+      border-color: #bfdbfe;
+    }
+    .field {
+      position: relative;
+      width: 100%;
+    }
+    .field svg {
+      position: absolute;
+      left: 12px;
+      top: 50%;
+      width: 17px;
+      height: 17px;
+      color: #94a3b8;
+      transform: translateY(-50%);
+      pointer-events: none;
+    }
+    .input {
+      width: 100%;
+      height: 40px;
+      padding: 0 12px 0 38px;
+      border: 1px solid #cbd5e1;
+      border-radius: var(--radius);
+      outline: none;
+      background: #fff;
+      color: var(--text);
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    .input:focus {
+      border-color: var(--brand);
+      box-shadow: 0 0 0 4px rgba(37, 99, 235, 0.12);
+    }
+    .category-list {
+      display: grid;
+      gap: 7px;
+      margin-top: 14px;
+    }
+    .category-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      min-height: 44px;
+      padding: 9px 10px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      background: transparent;
+      color: #334155;
+      cursor: pointer;
+      transition: background 0.18s ease, color 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .category-item:hover,
+    .category-item.active {
+      color: var(--brand);
+      background: var(--brand-soft);
+      border-color: #dbeafe;
+    }
+    .category-item:active { transform: translateY(1px); }
+    .nav-left {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      min-width: 0;
+    }
+    .nav-icon {
+      display: grid;
+      place-items: center;
+      width: 28px;
+      height: 28px;
+      border-radius: var(--radius);
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #60a5fa);
+      font-size: 13px;
+      font-weight: 900;
+      flex: 0 0 auto;
+    }
+    .nav-text {
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      font-weight: 750;
+    }
+    .nav-count {
+      color: #94a3b8;
+      font-size: 12px;
+      font-weight: 800;
+    }
+    .sidebar-footer {
+      margin-top: 20px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--soft);
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.65;
+    }
+
+    .main {
+      display: grid;
+      grid-template-rows: auto minmax(0, 1fr);
+      min-width: 0;
+      height: 100vh;
+      overflow: hidden;
+    }
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 16px;
+      padding: 16px 22px;
+      border-bottom: 1px solid var(--line);
+      background: rgba(255, 255, 255, 0.88);
+      backdrop-filter: blur(16px);
+    }
+    .page-title { min-width: 0; }
+    .page-title h2 {
+      margin: 0;
+      font-size: 22px;
+      line-height: 1.25;
+    }
+    .page-title p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .top-actions {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: min(560px, 52vw);
+    }
+    .content {
+      min-height: 0;
+      overflow-y: auto;
+      padding: 18px 22px 28px;
+    }
+    .summary {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr));
+      gap: 12px;
+      margin-bottom: 16px;
+    }
+    .summary-card,
+    .quick-panel,
+    .custom-panel,
+    .section {
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: var(--panel);
+      box-shadow: 0 10px 24px rgba(15, 23, 42, 0.05);
+    }
+    .summary-card {
+      min-height: 82px;
+      padding: 14px;
+    }
+    .summary-card span {
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .summary-card strong {
+      display: block;
+      margin-top: 8px;
+      font-size: 24px;
+    }
+    .quick-grid {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 14px;
+      margin-bottom: 16px;
+    }
+    .quick-panel { overflow: hidden; }
+    .panel-head {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 13px 14px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, #fafcff);
+    }
+    .panel-head h3 {
+      margin: 0;
+      font-size: 16px;
+    }
+    .text-button {
+      border: 0;
+      background: transparent;
+      color: var(--brand);
+      cursor: pointer;
+      font-size: 13px;
+      font-weight: 750;
+    }
+    .quick-list {
+      display: grid;
+      gap: 8px;
+      max-height: 210px;
+      overflow-y: auto;
+      padding: 12px;
+    }
+    .quick-item {
+      display: grid;
+      grid-template-columns: 30px minmax(0, 1fr) auto;
+      align-items: center;
+      gap: 9px;
+      min-height: 42px;
+      padding: 8px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+    }
+    .quick-mark {
+      display: grid;
+      place-items: center;
+      width: 30px;
+      height: 30px;
+      border-radius: 7px;
+      color: #fff;
+      background: linear-gradient(135deg, #2563eb, #22c55e);
+      font-size: 13px;
+      font-weight: 900;
+    }
+    .quick-title,
+    .quick-note {
+      display: block;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+    .quick-title {
+      color: #0f172a;
+      font-size: 14px;
+      font-weight: 800;
+    }
+    .quick-note {
+      margin-top: 2px;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .empty {
+      padding: 28px 16px;
+      color: var(--muted);
+      text-align: center;
+      border: 1px dashed #cbd5e1;
+      border-radius: var(--radius);
+      background: rgba(255, 255, 255, 0.72);
+      line-height: 1.7;
+    }
+
+    .custom-panel {
+      margin-bottom: 16px;
+      overflow: hidden;
+    }
+    .custom-form {
+      display: grid;
+      grid-template-columns: repeat(4, minmax(0, 1fr)) auto;
+      gap: 10px;
+      padding: 14px;
+    }
+    .custom-form .input { padding-left: 12px; }
+    .primary-button,
+    .small-button,
+    .danger-button {
+      min-height: 40px;
+      padding: 0 14px;
+      border: 1px solid transparent;
+      border-radius: var(--radius);
+      cursor: pointer;
+      font-weight: 800;
+    }
+    .primary-button {
+      background: var(--brand);
+      color: #fff;
+    }
+    .primary-button:hover { background: #1d4ed8; }
+    .small-button {
+      min-height: 32px;
+      padding: 0 10px;
+      background: #eef4ff;
+      color: var(--brand);
+      border-color: #bfdbfe;
+      font-size: 12px;
+    }
+    .danger-button {
+      min-height: 32px;
+      padding: 0 10px;
+      background: #fef2f2;
+      color: var(--danger);
+      border-color: #fecaca;
+      font-size: 12px;
+    }
+
+    .section {
+      overflow: hidden;
+      box-shadow: var(--shadow);
+    }
+    .section + .section { margin-top: 14px; }
+    .section-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 15px 16px;
+      border-bottom: 1px solid var(--line);
+      background: linear-gradient(180deg, #fff, #fafcff);
+    }
+    .section-header h3 {
+      margin: 0;
+      font-size: 18px;
+    }
+    .section-header p {
+      margin: 4px 0 0;
+      color: var(--muted);
+      font-size: 12px;
+    }
+    .collapse-button {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+      min-height: 34px;
+      padding: 0 10px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: #475569;
+      cursor: pointer;
+    }
+    .collapse-button:hover {
+      color: var(--brand);
+      background: var(--brand-soft);
+      border-color: #bfdbfe;
+    }
+    .section.collapsed .site-grid { display: none; }
+    .section.collapsed .chevron { transform: rotate(-90deg); }
+    .site-grid {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 12px;
+      padding: 14px;
+    }
+    .site-card {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 10px;
+      min-height: 120px;
+      padding: 14px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease, transform 0.18s ease;
+    }
+    .site-card:hover {
+      border-color: #bfdbfe;
+      box-shadow: 0 14px 28px rgba(37, 99, 235, 0.1);
+      transform: translateY(-2px);
+    }
+    .star {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--line);
+      border-radius: var(--radius);
+      background: #fff;
+      color: #94a3b8;
+      cursor: pointer;
+      font-size: 18px;
+      transition: color 0.18s ease, background 0.18s ease, border-color 0.18s ease, transform 0.18s ease;
+    }
+    .star:hover,
+    .star.active {
+      color: var(--star);
+      background: #fffbeb;
+      border-color: #fde68a;
+    }
+    .star:active { transform: scale(0.94); }
+    .site-main { min-width: 0; }
+    .site-name {
+      display: inline-block;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #0f172a;
+      font-weight: 850;
+      line-height: 1.45;
+    }
+    .site-name:hover {
+      color: var(--brand);
+      text-decoration: underline;
+      text-underline-offset: 3px;
+    }
+    .site-url {
+      display: block;
+      margin: 3px 0 8px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+      color: #2563eb;
+      font-size: 12px;
+    }
+    .site-note {
+      margin: 0 0 10px;
+      color: var(--muted);
+      font-size: 13px;
+      line-height: 1.55;
+    }
+    .site-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+    .tag {
+      display: inline-flex;
+      align-items: center;
+      min-height: 24px;
+      padding: 0 8px;
+      border-radius: 999px;
+      color: #475569;
+      background: #f1f5f9;
+      font-size: 12px;
+      font-weight: 700;
+    }
+    .mobile-menu { display: none; }
+
+    @media (max-width: 1180px) {
+      .site-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .custom-form { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .custom-form button { grid-column: span 2; }
+    }
+    @media (max-width: 900px) {
+      body {
+        overflow: auto;
+        height: auto;
+      }
+      .app {
+        display: block;
+        height: auto;
+      }
+      .sidebar {
+        position: fixed;
+        inset: 0 auto 0 0;
+        z-index: 20;
+        width: 280px;
+        transform: translateX(-105%);
+        box-shadow: 22px 0 50px rgba(15, 23, 42, 0.18);
+      }
+      body.menu-open .sidebar { transform: translateX(0); }
+      .sidebar.collapsed { width: 280px; }
+      .sidebar.collapsed .brand-title,
+      .sidebar.collapsed .sidebar-search,
+      .sidebar.collapsed .nav-count,
+      .sidebar.collapsed .nav-text,
+      .sidebar.collapsed .sidebar-footer { display: block; }
+      .main {
+        height: auto;
+        min-height: 100vh;
+      }
+      .topbar {
+        position: sticky;
+        top: 0;
+        z-index: 10;
+        flex-wrap: wrap;
+        padding: 12px;
+      }
+      .mobile-menu { display: inline-grid; }
+      .page-title { flex: 1; }
+      .top-actions { width: 100%; }
+      .content {
+        overflow: visible;
+        padding: 14px 12px 24px;
+      }
+      .summary,
+      .quick-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    }
+    @media (max-width: 620px) {
+      .site-grid,
+      .summary,
+      .quick-grid,
+      .custom-form { grid-template-columns: 1fr; }
+      .custom-form button { grid-column: auto; }
+      .page-title h2 { font-size: 18px; }
+      .section-header {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <aside class="sidebar" id="sidebar">
+      <div class="sidebar-inner">
+        <div class="brand">
+          <div class="brand-mark">运</div>
+          <div class="brand-title">
+            <h1>运营导航</h1>
+            <p>移动互联网运营工作台</p>
+          </div>
+        </div>
+
+        <div class="toolbar">
+          <button class="icon-button" id="collapseSidebar" type="button" title="折叠分类列表">☰</button>
+          <button class="icon-button mobile-menu" id="closeMenu" type="button" title="关闭菜单">×</button>
+        </div>
+
+        <div class="field sidebar-search">
+          <svg viewBox="0 0 24 24" fill="none"><path d="m21 21-4.35-4.35M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+          <input class="input" id="categorySearch" type="search" placeholder="搜索分类或分类下网站">
+        </div>
+
+        <nav class="category-list" id="categoryList" aria-label="导航分类"></nav>
+
+        <div class="sidebar-footer">
+          固定网址写在本地 JS 数组中；收藏、最近常用、自定义网址保存在浏览器 localStorage。
+        </div>
+      </div>
+    </aside>
+
+    <main class="main">
+      <header class="topbar">
+        <button class="icon-button mobile-menu" id="openMenu" type="button" title="打开分类">☰</button>
+        <div class="page-title">
+          <h2 id="currentTitle">全部站点</h2>
+          <p id="currentSubtitle">应用上架、资质合规、广告变现、数据增长，一页直达。</p>
+        </div>
+        <div class="top-actions">
+          <div class="field">
+            <svg viewBox="0 0 24 24" fill="none"><path d="m21 21-4.35-4.35M10.8 18a7.2 7.2 0 1 1 0-14.4 7.2 7.2 0 0 1 0 14.4Z" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
+            <input class="input" id="siteSearch" type="search" placeholder="搜索网站、备注、分类...">
+          </div>
+        </div>
+      </header>
+
+      <section class="content">
+        <div class="summary">
+          <div class="summary-card"><span>分类数量</span><strong id="categoryTotal">0</strong></div>
+          <div class="summary-card"><span>站点总数</span><strong id="siteTotal">0</strong></div>
+          <div class="summary-card"><span>当前显示</span><strong id="visibleTotal">0</strong></div>
+          <div class="summary-card"><span>我的收藏</span><strong id="favoriteTotal">0</strong></div>
+        </div>
+
+        <div class="quick-grid">
+          <section class="quick-panel">
+            <div class="panel-head">
+              <h3>收藏网站</h3>
+              <button class="text-button" id="showFavorites" type="button">只看收藏</button>
+            </div>
+            <div class="quick-list" id="favoriteList"></div>
+          </section>
+          <section class="quick-panel">
+            <div class="panel-head">
+              <h3>最近常用</h3>
+              <button class="text-button" id="clearRecent" type="button">清空</button>
+            </div>
+            <div class="quick-list" id="recentList"></div>
+          </section>
+        </div>
+
+        <section class="custom-panel">
+          <div class="panel-head">
+            <h3>自定义网址</h3>
+            <button class="text-button" id="cancelEdit" type="button" hidden>取消编辑</button>
+          </div>
+          <form class="custom-form" id="customForm">
+            <input class="input" id="customName" type="text" placeholder="网站名称，例如：公司后台" required>
+            <input class="input" id="customUrl" type="url" placeholder="网址，例如：https://admin.example.com" required>
+            <input class="input" id="customNote" type="text" placeholder="备注，例如：内部管理系统">
+            <input class="input" id="customCategory" type="text" placeholder="分类，默认：我的常用">
+            <button class="primary-button" id="customSubmit" type="submit">添加网址</button>
+          </form>
+        </section>
+
+        <div id="navContainer"></div>
+      </section>
+    </main>
+  </div>
+
+  <script>
+    const navItems = [
+      {
+        category: "应用商店平台",
+        summary: "主流应用市场开发者后台与上架入口",
+        sites: [
+          { name: "Apple Developer", url: "https://developer.apple.com", note: "iOS 开发者账号、证书、TestFlight 与 App Store Connect" },
+          { name: "Google Play Console", url: "https://play.google.com/console", note: "Google Play 应用发布、版本管理与数据后台" },
+          { name: "华为开发者联盟", url: "https://developer.huawei.com/consumer/cn/", note: "华为应用市场、HMS Core 与开发者服务" },
+          { name: "小米开发者平台", url: "https://dev.mi.com/console/", note: "小米应用商店上架、审核与数据管理" },
+          { name: "百度开发者平台", url: "https://app.baidu.com/", note: "百度手机助手应用提交与管理" },
+          { name: "360 开发者平台", url: "https://dev.360.cn/", note: "360 手机助手应用上传与开发者服务" },
+          { name: "应用宝开发者平台", url: "https://open.qq.com/", note: "腾讯应用宝应用接入、分发与开放能力" },
+          { name: "OPPO 开发者平台", url: "https://open.oppomobile.com/", note: "OPPO 应用商店上架、联运与开放服务" },
+          { name: "VIVO 开发者平台", url: "https://dev.vivo.com.cn/", note: "vivo 应用商店上架、推送与开放能力" },
+          { name: "荣耀开发者服务平台", url: "https://developer.hihonor.com/", note: "荣耀应用市场、账号与开放能力" },
+          { name: "传音开发者平台", url: "https://dev.dlightek.com", note: "传音应用市场应用上传与管理" },
+          { name: "fir.im", url: "https://fir.im/", note: "App 内测分发与测试包托管" },
+          { name: "蒲公英", url: "https://www.pgyer.com/", note: "应用内测分发、安装统计与测试工具" }
+        ]
+      },
+      {
+        category: "广告变现",
+        summary: "广告投放、联盟变现与广告情报",
+        sites: [
+          { name: "穿山甲", url: "https://www.csjplatform.com", note: "字节跳动广告联盟与 App 流量变现" },
+          { name: "优量汇", url: "https://e.qq.com/dev/index.html", note: "腾讯广告联盟与移动广告变现" },
+          { name: "百度营销", url: "https://yingxiao.baidu.com", note: "百度搜索、信息流和品牌广告投放" },
+          { name: "巨量算数", url: "https://trendinsight.oceanengine.com/", note: "抖音和巨量引擎趋势洞察、内容热点分析" },
+          { name: "AdBug", url: "https://www.adbug.cn/", note: "广告投放素材、竞品广告和创意情报查询" }
+        ]
+      },
+      {
+        category: "开放能力",
+        summary: "登录、支付、分享、开放平台与接口文档",
+        sites: [
+          { name: "微信开放平台", url: "https://open.weixin.qq.com", note: "微信登录、分享、支付等 App 开放能力" },
+          { name: "微信公众平台", url: "https://mp.weixin.qq.com", note: "公众号、小程序、模板消息和内容运营后台" },
+          { name: "支付宝开放平台", url: "https://open.alipay.com", note: "支付宝支付、授权、生活号和开放接口" },
+          { name: "腾讯开放平台说明", url: "http://wiki.open.qq.com/wiki/%E5%B9%B3%E5%8F%B0%E7%AE%80%E4%BB%8B", note: "腾讯开放平台接入说明和基础文档" },
+          { name: "ShowDoc", url: "https://www.showdoc.com.cn/", note: "接口文档、产品文档与团队知识库" }
+        ]
+      },
+      {
+        category: "备案与基础设施",
+        summary: "云服务、ICP备案、工信部与合规查询",
+        sites: [
+          { name: "阿里云", url: "https://www.aliyun.com", note: "云服务器、域名、备案、CDN 与对象存储" },
+          { name: "腾讯云", url: "https://cloud.tencent.com", note: "服务器、备案、CDN、数据库与云资源" },
+          { name: "天翼云", url: "https://www.ctyun.cn", note: "云服务器、政企云服务与基础设施" },
+          { name: "ICP备案查询", url: "https://beian.miit.gov.cn/#/Integrated/recordQuery", note: "工信部网站备案信息查询" },
+          { name: "工信部用户中心", url: "https://ucenter.miit.gov.cn/login.jsp", note: "工信部相关业务登录与管理入口" },
+          { name: "申请文网文", url: "https://ythzxfw.miit.gov.cn/lawGuide?data=5f19dd122cfa4482a2b64e201cbc8bfd", note: "网络文化经营相关办理指引入口" },
+          { name: "百度隐私政策检测", url: "https://anquan.baidu.com/console/#/springerSupport/scanResult/com.mihuan.shop.app/17f3dd960bd3402dd41e70cfbe10aa56/0", note: "App 隐私政策与安全合规检测参考" }
+        ]
+      },
+      {
+        category: "应用资质平台",
+        summary: "软著、商标、版权、版号和企业资质查询",
+        sites: [
+          { name: "中国版权保护中心", url: "http://www.ccopyright.com.cn/", note: "软件著作权登记、版权保护与进度查询" },
+          { name: "版权查询", url: "https://register.ccopyright.com.cn/query.html", note: "中国版权保护中心版权登记查询入口" },
+          { name: "中国商标网", url: "https://www.ctmo.gov.cn/", note: "商标注册、公告、查询与业务入口" },
+          { name: "商标查询", url: "https://wcjs.sbj.cnipa.gov.cn/home", note: "国家知识产权局商标网上查询系统" },
+          { name: "游戏版号查询", url: "http://www.cmmim.com/search/banhao/", note: "游戏出版版号信息查询参考" },
+          { name: "企业信息公示", url: "http://www.gsxt.gov.cn/corp-query-homepage.html", note: "国家企业信用信息公示系统" },
+          { name: "电子版权认证", url: "http://www.yibanquan.com.cn/index.jhtml", note: "电子版权存证与认证服务" }
+        ]
+      },
+      {
+        category: "域名与站点",
+        summary: "域名注册、站长工具、SEO 和站点辅助",
+        sites: [
+          { name: "新网", url: "https://www.xinnet.com", note: "域名注册、企业邮箱与网站服务" },
+          { name: "易名中国", url: "https://www.ename.net", note: "域名注册、域名交易与域名管理" },
+          { name: "站长工具", url: "https://tool.chinaz.com/", note: "站点 SEO、域名、备案和网站基础工具" },
+          { name: "爱站 SEO 工具包", url: "https://gongju.aizhan.com/", note: "SEO 关键词、权重、收录与用户需求图谱" },
+          { name: "TinyPNG", url: "https://tinypng.com/", note: "图片无损压缩，适合应用商店素材瘦身" },
+          { name: "MD5 解码", url: "https://www.cmd5.com/", note: "MD5 查询、加密和常用编码辅助工具" },
+          { name: "获取 UDID", url: "https://www.pgyer.com/tools/udid", note: "iOS 测试设备 UDID 获取说明工具" }
+        ]
+      },
+      {
+        category: "内容增长",
+        summary: "新媒体内容、热点、达人和增长工具",
+        sites: [
+          { name: "抖音", url: "https://www.douyin.com", note: "短视频内容运营、品牌曝光与转化阵地" },
+          { name: "小红书", url: "https://www.xiaohongshu.com", note: "种草内容、达人投放和社区口碑运营" },
+          { name: "知乎", url: "https://www.zhihu.com", note: "问答社区、专业内容和品牌口碑建设" },
+          { name: "微博热搜", url: "https://s.weibo.com/top/summary?cate=realtimehot", note: "微博实时热点榜，追踪用户关注趋势" },
+          { name: "快抖", url: "https://kuaiyinshi.com", note: "浏览器看抖音视频插件与短视频辅助工具" },
+          { name: "抖大大", url: "https://www.doudada.com/", note: "抖音数据助手、达人和视频数据分析" },
+          { name: "视频去水印", url: "https://dy.kukutool.com/douyin.html", note: "短视频链接解析与去水印辅助" },
+          { name: "微热点", url: "https://www.wrd.cn/login.shtml", note: "舆情监测、热点分析与传播趋势" },
+          { name: "新榜", url: "https://www.newrank.cn/", note: "新媒体账号榜单、内容数据与公众号分析" },
+          { name: "飞瓜数据", url: "https://www.feigua.cn/", note: "短视频直播、电商和达人数据分析" },
+          { name: "创客贴", url: "https://www.chuangkit.com", note: "图形编辑、海报、运营物料和平面设计" }
+        ]
+      },
+      {
+        category: "应用数据",
+        summary: "App 数据、用户洞察、热榜、ASO 和第三方统计",
+        sites: [
+          { name: "七麦数据", url: "https://www.qimai.cn/", note: "应用市场数据、关键词、榜单与 ASO 分析" },
+          { name: "点点数据", url: "https://www.diandian.com", note: "App 数据监测、竞品分析与市场趋势" },
+          { name: "百度搜索风云榜", url: "http://top.baidu.com/", note: "百度热点关键词和搜索趋势参考" },
+          { name: "百度指数", url: "http://index.baidu.com/#/", note: "关键词搜索指数、用户画像和需求趋势" },
+          { name: "360 趋势", url: "https://trends.so.com/", note: "360 搜索趋势与网民行为洞察" },
+          { name: "TalkingData", url: "https://www.talkingdata.com/", note: "移动互联网大数据、行业报告与数据服务" },
+          { name: "友盟+", url: "https://www.umeng.com/", note: "移动统计、用户分析、消息推送与增长工具" },
+          { name: "大数据导航", url: "http://hao.199it.com/", note: "数据报告、行业分析和数据工具导航" }
+        ]
+      },
+      {
+        category: "运营学习",
+        summary: "运营、产品、增长、游戏行业和案例学习",
+        sites: [
+          { name: "鸟哥笔记", url: "http://www.niaogebiji.com/", note: "移动互联网运营、营销和增长案例学习平台" },
+          { name: "姑婆那些事", url: "http://www.gupowang.com/", note: "互联网运营推广知识、营销案例与行业观察" },
+          { name: "人人都是产品经理", url: "https://www.woshipm.com/", note: "产品、运营、交互和增长学习交流社区" },
+          { name: "运营派", url: "https://www.yunyingpai.com/", note: "运营干货、增长案例和运营方法论" },
+          { name: "游戏葡萄", url: "https://youxiputao.com/", note: "游戏行业资讯、产品、发行和运营观察" },
+          { name: "注册苹果开发者账号教程", url: "https://blog.csdn.net/weixin_51394621/article/details/127499567", note: "苹果开发者账号注册流程参考文章" }
+        ]
+      },
+      {
+        category: "AI工具",
+        summary: "AI 对话、内容生成、设计和视频创作工具",
+        sites: [
+          { name: "ChatGPT", url: "https://chat.openai.com/", note: "AI 对话、文案、运营方案和数据分析辅助" },
+          { name: "Claude", url: "https://claude.ai/", note: "长文本理解、内容创作和方案讨论" },
+          { name: "豆包", url: "https://www.doubao.com/", note: "字节跳动 AI 助手，适合文案与内容协作" },
+          { name: "Kimi", url: "https://kimi.moonshot.cn/", note: "长文档阅读、总结和资料分析" },
+          { name: "通义千问", url: "https://tongyi.aliyun.com/", note: "阿里云 AI 助手，内容生成和办公协作" },
+          { name: "文心一言", url: "https://yiyan.baidu.com/", note: "百度 AI 助手，问答、创作和行业知识" },
+          { name: "Midjourney", url: "https://www.midjourney.com/", note: "AI 图片生成，适合视觉创意和素材探索" },
+          { name: "Canva", url: "https://www.canva.com/", note: "在线设计、海报、社媒图片和模板制作" },
+          { name: "剪映", url: "https://www.capcut.cn/", note: "视频剪辑、模板、字幕和短视频制作" }
+        ]
+      },
+      {
+        category: "ASO优化",
+        summary: "关键词、榜单、竞品、市场情报和应用增长",
+        sites: [
+          { name: "七麦数据", url: "https://www.qimai.cn/", note: "App Store 榜单、关键词、ASO 和竞品分析" },
+          { name: "点点数据", url: "https://www.diandian.com", note: "全球应用数据、竞品监测和市场分析" },
+          { name: "蝉大师", url: "https://www.chandashi.com/", note: "ASO 优化、关键词拓展和应用市场数据" },
+          { name: "ASO100", url: "https://aso100.com/", note: "应用关键词、榜单、下载预估和 ASO 工具" },
+          { name: "Sensor Tower", url: "https://sensortower.com/", note: "全球移动应用市场情报和投放洞察" },
+          { name: "data.ai", url: "https://www.data.ai/", note: "移动市场数据、应用表现和行业趋势分析" }
+        ]
+      },
+      {
+        category: "海外运营",
+        summary: "海外上架、广告投放、归因、分析和增长工具",
+        sites: [
+          { name: "Google Play Console", url: "https://play.google.com/console", note: "Google Play 海外应用发布和管理" },
+          { name: "App Store Connect", url: "https://appstoreconnect.apple.com/", note: "苹果应用上架、版本、内购和数据后台" },
+          { name: "Firebase", url: "https://firebase.google.com/", note: "应用分析、崩溃监控、远程配置和推送" },
+          { name: "AdMob", url: "https://admob.google.com/", note: "Google 移动广告变现平台" },
+          { name: "Meta Business Suite", url: "https://business.facebook.com/", note: "Facebook 和 Instagram 账号、广告和内容管理" },
+          { name: "TikTok Ads", url: "https://ads.tiktok.com/", note: "TikTok 广告投放和海外增长" },
+          { name: "AppsFlyer", url: "https://www.appsflyer.com/", note: "移动归因、广告效果和增长分析" },
+          { name: "Adjust", url: "https://www.adjust.com/", note: "移动归因、反作弊和营销效果分析" }
+        ]
+      },
+      {
+        category: "合规专区",
+        summary: "备案、版权、商标、隐私、SDK 和 App 合规检查",
+        sites: [
+          { name: "中国版权保护中心", url: "http://www.ccopyright.com.cn/", note: "软著、版权登记和版权保护服务" },
+          { name: "中国商标网", url: "https://www.ctmo.gov.cn/", note: "商标查询、注册、公告和业务办理" },
+          { name: "ICP备案查询", url: "https://beian.miit.gov.cn/#/Integrated/recordQuery", note: "网站 ICP 备案信息查询" },
+          { name: "APP 备案", url: "https://beian.miit.gov.cn/", note: "移动互联网应用程序备案入口和办理" },
+          { name: "隐私政策检测", url: "https://anquan.baidu.com/", note: "App 隐私政策、安全和合规检测参考" },
+          { name: "SDK 合规检测", url: "https://www.mobileservice.cn/", note: "移动应用 SDK 合规检测和安全评估参考" },
+          { name: "工信部备案系统", url: "https://beian.miit.gov.cn/", note: "工信部 ICP/IP 地址/域名信息备案管理系统" }
+        ]
+      }
+    ];
+
+    const storageKeys = {
+      favorites: "mobileOpsNavFavorites",
+      recent: "mobileOpsNavRecent",
+      custom: "mobileOpsNavCustomSites"
+    };
+    let activeCategory = "全部";
+    let collapsedSections = [];
+    let favorites = readStorage(storageKeys.favorites, []);
+    let recent = readStorage(storageKeys.recent, []);
+    let customSites = readStorage(storageKeys.custom, []);
+    let editingCustomId = null;
+    let favoritesOnly = false;
+
+    const categoryList = document.getElementById("categoryList");
+    const categorySearch = document.getElementById("categorySearch");
+    const siteSearch = document.getElementById("siteSearch");
+    const navContainer = document.getElementById("navContainer");
+    const favoriteList = document.getElementById("favoriteList");
+    const recentList = document.getElementById("recentList");
+    const sidebar = document.getElementById("sidebar");
+    const customForm = document.getElementById("customForm");
+    const customSubmit = document.getElementById("customSubmit");
+    const cancelEdit = document.getElementById("cancelEdit");
+
+    function readStorage(key, fallback) {
+      try {
+        return JSON.parse(localStorage.getItem(key)) || fallback;
+      } catch (error) {
+        return fallback;
+      }
+    }
+
+    function writeStorage(key, value) {
+      localStorage.setItem(key, JSON.stringify(value));
+    }
+
+    function fixedGroups() {
+      return navItems.map(group => ({
+        ...group,
+        sites: group.sites.map(site => ({ ...site, id: site.url, category: group.category, custom: false }))
+      }));
+    }
+
+    function customGroups() {
+      const grouped = new Map();
+      customSites.forEach(site => {
+        const category = site.category || "我的常用";
+        if (!grouped.has(category)) {
+          grouped.set(category, { category, summary: "你手动添加的自定义网址", sites: [] });
+        }
+        grouped.get(category).sites.push({ ...site, category, custom: true, id: site.id });
+      });
+      return Array.from(grouped.values());
+    }
+
+    function allGroups() {
+      return fixedGroups().concat(customGroups());
+    }
+
+    function allSites() {
+      return allGroups().flatMap(group => group.sites.map(site => ({ ...site, category: group.category })));
+    }
+
+    function escapeHtml(value) {
+      return String(value ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
+    }
+
+    function normalizeUrl(url) {
+      const trimmed = url.trim();
+      if (!trimmed) return "";
+      return /^https?:\/\//i.test(trimmed) ? trimmed : `https://${trimmed}`;
+    }
+
+    function categoryInitial(category) {
+      return category.replace("平台", "").replace("专区", "").slice(0, 1) || "站";
+    }
+
+    function siteInitial(name) {
+      return (name || "站").trim().slice(0, 1).toUpperCase();
+    }
+
+    function findSite(idOrUrl) {
+      return allSites().find(site => site.id === idOrUrl || site.url === idOrUrl);
+    }
+
+    function matches(site, keyword) {
+      if (!keyword) return true;
+      const text = `${site.name} ${site.url} ${site.note} ${site.category}`.toLowerCase();
+      return text.includes(keyword);
+    }
+
+    function getCategoryButtons() {
+      const keyword = categorySearch.value.trim().toLowerCase();
+      const groups = allGroups();
+      const base = [{ category: "全部", summary: "显示所有分类", sites: allSites() }];
+      const favoriteSites = allSites().filter(site => favorites.includes(site.url));
+      if (favoriteSites.length) base.push({ category: "收藏网站", summary: "已收藏的网址", sites: favoriteSites });
+      return base.concat(groups).filter(group => {
+        if (!keyword) return true;
+        return group.category.toLowerCase().includes(keyword)
+          || group.sites.some(site => matches(site, keyword));
+      });
+    }
+
+    function getVisibleGroups() {
+      const keyword = siteSearch.value.trim().toLowerCase();
+      return allGroups().map(group => {
+        const sites = group.sites.filter(site => {
+          const categoryOk = activeCategory === "全部"
+            || group.category === activeCategory
+            || (activeCategory === "收藏网站" && favorites.includes(site.url));
+          const favoriteOk = !favoritesOnly || favorites.includes(site.url);
+          return categoryOk && favoriteOk && matches(site, keyword);
+        });
+        return { ...group, sites };
+      }).filter(group => group.sites.length > 0);
+    }
+
+    function renderCategories() {
+      categoryList.innerHTML = getCategoryButtons().map(group => `
+        <button class="category-item ${group.category === activeCategory ? "active" : ""}" type="button" data-category="${escapeHtml(group.category)}" title="${escapeHtml(group.category)}">
+          <span class="nav-left">
+            <span class="nav-icon">${escapeHtml(categoryInitial(group.category))}</span>
+            <span class="nav-text">${escapeHtml(group.category)}</span>
+          </span>
+          <span class="nav-count">${group.sites.length}</span>
+        </button>
+      `).join("");
+    }
+
+    function renderQuickAreas() {
+      const favoriteSites = allSites().filter(site => favorites.includes(site.url));
+      favoriteList.innerHTML = favoriteSites.length
+        ? favoriteSites.map(site => renderQuickItem(site, true)).join("")
+        : '<div class="empty">点击网站卡片上的 ☆，收藏会显示在这里。</div>';
+
+      const recentSites = recent.map(item => findSite(item.id || item.url)).filter(Boolean);
+      recentList.innerHTML = recentSites.length
+        ? recentSites.map(site => renderQuickItem(site, false)).join("")
+        : '<div class="empty">访问网站后会自动记录到这里。</div>';
+    }
+
+    function renderQuickItem(site, removable) {
+      return `
+        <div class="quick-item">
+          <span class="quick-mark">${escapeHtml(siteInitial(site.name))}</span>
+          <a href="${escapeHtml(site.url)}" target="_blank" rel="noopener" data-open-site="${escapeHtml(site.id || site.url)}">
+            <span class="quick-title">${escapeHtml(site.name)}</span>
+            <span class="quick-note">${escapeHtml(site.category)} · ${escapeHtml(site.note)}</span>
+          </a>
+          ${removable ? `<button class="star active" type="button" data-favorite="${escapeHtml(site.url)}" title="取消收藏">★</button>` : ""}
+        </div>
+      `;
+    }
+
+    function renderContent() {
+      const groups = getVisibleGroups();
+      const siteCount = allSites().length;
+      const categoryCount = allGroups().length;
+      const visibleCount = groups.reduce((sum, group) => sum + group.sites.length, 0);
+      const activeGroup = activeCategory === "全部" || activeCategory === "收藏网站"
+        ? null
+        : allGroups().find(group => group.category === activeCategory);
+
+      document.getElementById("categoryTotal").textContent = categoryCount;
+      document.getElementById("siteTotal").textContent = siteCount;
+      document.getElementById("visibleTotal").textContent = visibleCount;
+      document.getElementById("favoriteTotal").textContent = favorites.length;
+      document.getElementById("currentTitle").textContent = favoritesOnly ? "收藏网站" : activeCategory === "全部" ? "全部站点" : activeCategory;
+      document.getElementById("currentSubtitle").textContent = activeGroup ? activeGroup.summary : "应用上架、资质合规、广告变现、数据增长，一页直达。";
+
+      if (!groups.length) {
+        navContainer.innerHTML = '<div class="empty">没有匹配的网站，换个关键词、分类或添加自定义网址试试。</div>';
+        renderQuickAreas();
+        return;
+      }
+
+      navContainer.innerHTML = groups.map(group => {
+        const collapsed = collapsedSections.includes(group.category);
+        return `
+          <section class="section ${collapsed ? "collapsed" : ""}">
+            <div class="section-header">
+              <div>
+                <h3>${escapeHtml(group.category)}</h3>
+                <p>${escapeHtml(group.summary)} · ${group.sites.length} 个站点</p>
+              </div>
+              <button class="collapse-button" type="button" data-collapse="${escapeHtml(group.category)}">
+                <span class="chevron">⌄</span>
+                <span>${collapsed ? "展开" : "折叠"}</span>
+              </button>
+            </div>
+            <div class="site-grid">
+              ${group.sites.map(renderSite).join("")}
+            </div>
+          </section>
+        `;
+      }).join("");
+      renderQuickAreas();
+    }
+
+    function renderSite(site) {
+      const isFavorite = favorites.includes(site.url);
+      return `
+        <article class="site-card">
+          <button class="star ${isFavorite ? "active" : ""}" type="button" data-favorite="${escapeHtml(site.url)}" aria-label="${isFavorite ? "取消收藏" : "收藏"} ${escapeHtml(site.name)}">${isFavorite ? "★" : "☆"}</button>
+          <div class="site-main">
+            <a class="site-name" href="${escapeHtml(site.url)}" target="_blank" rel="noopener" data-open-site="${escapeHtml(site.id || site.url)}">${escapeHtml(site.name)}</a>
+            <a class="site-url" href="${escapeHtml(site.url)}" target="_blank" rel="noopener" data-open-site="${escapeHtml(site.id || site.url)}">${escapeHtml(site.url)}</a>
+            <p class="site-note">${escapeHtml(site.note)}</p>
+            <div class="site-footer">
+              <span class="tag">${escapeHtml(site.category)}</span>
+              <a class="small-button" href="${escapeHtml(site.url)}" target="_blank" rel="noopener" data-open-site="${escapeHtml(site.id || site.url)}">访问</a>
+              ${site.custom ? `<button class="small-button" type="button" data-edit-custom="${escapeHtml(site.id)}">编辑</button><button class="danger-button" type="button" data-delete-custom="${escapeHtml(site.id)}">删除</button>` : ""}
+            </div>
+          </div>
+        </article>
+      `;
+    }
+
+    function renderAll() {
+      renderCategories();
+      renderContent();
+    }
+
+    function toggleFavorite(url) {
+      favorites = favorites.includes(url)
+        ? favorites.filter(item => item !== url)
+        : favorites.concat(url);
+      writeStorage(storageKeys.favorites, favorites);
+      renderAll();
+    }
+
+    function addRecent(idOrUrl) {
+      const site = findSite(idOrUrl);
+      if (!site) return;
+      recent = [{ id: site.id || site.url, url: site.url, time: Date.now() }]
+        .concat(recent.filter(item => (item.id || item.url) !== (site.id || site.url)))
+        .slice(0, 12);
+      writeStorage(storageKeys.recent, recent);
+      renderQuickAreas();
+    }
+
+    function toggleSection(category) {
+      collapsedSections = collapsedSections.includes(category)
+        ? collapsedSections.filter(item => item !== category)
+        : collapsedSections.concat(category);
+      renderContent();
+    }
+
+    function resetCustomForm() {
+      editingCustomId = null;
+      customForm.reset();
+      customSubmit.textContent = "添加网址";
+      cancelEdit.hidden = true;
+    }
+
+    function saveCustomSite(event) {
+      event.preventDefault();
+      const name = document.getElementById("customName").value.trim();
+      const url = normalizeUrl(document.getElementById("customUrl").value);
+      const note = document.getElementById("customNote").value.trim();
+      const category = document.getElementById("customCategory").value.trim() || "我的常用";
+      if (!name || !url) return;
+
+      if (editingCustomId) {
+        customSites = customSites.map(site => site.id === editingCustomId ? { ...site, name, url, note, category } : site);
+      } else {
+        customSites.push({ id: `custom-${Date.now()}`, name, url, note, category });
+      }
+      writeStorage(storageKeys.custom, customSites);
+      resetCustomForm();
+      renderAll();
+    }
+
+    function editCustomSite(id) {
+      const site = customSites.find(item => item.id === id);
+      if (!site) return;
+      editingCustomId = id;
+      document.getElementById("customName").value = site.name;
+      document.getElementById("customUrl").value = site.url;
+      document.getElementById("customNote").value = site.note || "";
+      document.getElementById("customCategory").value = site.category || "我的常用";
+      customSubmit.textContent = "保存修改";
+      cancelEdit.hidden = false;
+      document.getElementById("customName").focus();
+    }
+
+    function deleteCustomSite(id) {
+      const site = customSites.find(item => item.id === id);
+      if (!site) return;
+      if (!confirm(`删除自定义网址「${site.name}」？`)) return;
+      customSites = customSites.filter(item => item.id !== id);
+      recent = recent.filter(item => (item.id || item.url) !== id);
+      writeStorage(storageKeys.custom, customSites);
+      writeStorage(storageKeys.recent, recent);
+      if (editingCustomId === id) resetCustomForm();
+      renderAll();
+    }
+
+    categoryList.addEventListener("click", event => {
+      const button = event.target.closest("[data-category]");
+      if (!button) return;
+      activeCategory = button.dataset.category;
+      favoritesOnly = activeCategory === "收藏网站";
+      siteSearch.value = "";
+      document.body.classList.remove("menu-open");
+      renderAll();
+    });
+
+    document.addEventListener("click", event => {
+      const favoriteButton = event.target.closest("[data-favorite]");
+      if (favoriteButton) {
+        event.preventDefault();
+        toggleFavorite(favoriteButton.dataset.favorite);
+        return;
+      }
+
+      const collapseButton = event.target.closest("[data-collapse]");
+      if (collapseButton) {
+        toggleSection(collapseButton.dataset.collapse);
+        return;
+      }
+
+      const editButton = event.target.closest("[data-edit-custom]");
+      if (editButton) {
+        editCustomSite(editButton.dataset.editCustom);
+        return;
+      }
+
+      const deleteButton = event.target.closest("[data-delete-custom]");
+      if (deleteButton) {
+        deleteCustomSite(deleteButton.dataset.deleteCustom);
+        return;
+      }
+
+      const openLink = event.target.closest("[data-open-site]");
+      if (openLink) {
+        addRecent(openLink.dataset.openSite);
+      }
+    });
+
+    categorySearch.addEventListener("input", renderCategories);
+    siteSearch.addEventListener("input", () => {
+      favoritesOnly = false;
+      if (activeCategory === "收藏网站") activeCategory = "全部";
+      renderAll();
+    });
+    customForm.addEventListener("submit", saveCustomSite);
+    cancelEdit.addEventListener("click", resetCustomForm);
+
+    document.getElementById("showFavorites").addEventListener("click", () => {
+      activeCategory = "收藏网站";
+      favoritesOnly = true;
+      siteSearch.value = "";
+      renderAll();
+    });
+
+    document.getElementById("clearRecent").addEventListener("click", () => {
+      recent = [];
+      writeStorage(storageKeys.recent, recent);
+      renderAll();
+    });
+
+    document.getElementById("collapseSidebar").addEventListener("click", () => {
+      sidebar.classList.toggle("collapsed");
+    });
+    document.getElementById("openMenu").addEventListener("click", () => {
+      document.body.classList.add("menu-open");
+    });
+    document.getElementById("closeMenu").addEventListener("click", () => {
+      document.body.classList.remove("menu-open");
+    });
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") document.body.classList.remove("menu-open");
+      if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        siteSearch.focus();
+      }
+    });
+
+    renderAll();
+  </script>
+</body>
+</html>
